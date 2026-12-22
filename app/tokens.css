@@ -51,3 +51,24 @@ code,
 .font-mono {
   font-family: var(--font-jetbrains), ui-monospace, monospace;
 }
+
+/* Moving strip under the hero */
+@keyframes hf-marquee {
+  to {
+    transform: translateX(-100%);
+  }
+}
+
+.hf-marquee-track {
+  animation: hf-marquee 20s linear infinite;
+}
+
+.hf-marquee:hover .hf-marquee-track {
+  animation-play-state: paused;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .hf-marquee-track {
+    animation: none;
+  }
+}

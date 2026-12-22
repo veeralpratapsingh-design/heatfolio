@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { BrandSlider } from "@/components/landing/BrandSlider";
 import { FinalCta } from "@/components/landing/FinalCta";
 import { Faq } from "@/components/landing/Faq";
 import { Hero } from "@/components/landing/Hero";
@@ -43,21 +44,12 @@ const COMING = [
 export default function Home() {
   return (
     <>
-      <Header />
+      <Header active="/" />
 
       <main>
         <Hero />
 
-        <section className="border-y border-[var(--border-soft)] bg-[var(--surface-1)]/60 py-8">
-          <div className="mx-auto flex max-w-7xl flex-col items-center gap-4 px-6">
-            <p className={`text-sm ${MUTED}`}>Works anywhere you can paste an image link</p>
-            <ul className="flex flex-wrap justify-center gap-x-8 gap-y-2 text-sm">
-              {["GitHub README", "Notion", "Portfolio sites", "LinkedIn (PNG)", "Email signature (PNG)"].map((name) => (
-                <li key={name} className={MUTED}>{name}</li>
-              ))}
-            </ul>
-          </div>
-        </section>
+        <BrandSlider />
 
         <section className={section}>
           <div className="mx-auto mb-12 max-w-2xl space-y-3 text-center">

@@ -1,7 +1,7 @@
 "use client";
 
 /*
- * Particle Agent, as a cat: an original sitting cat made of particles, drawn in
+ * Particle Agent, as a cat: an original flat (2D) cat made of particles, drawn in
  * plain WebGL. Heatfolio uses it for the landing page hero: idle, thinking
  * while a profile is fetched, and error when it fails.
  *
@@ -64,201 +64,125 @@ function normalize(v: Vec3): Vec3 {
   return [v[0] / l, v[1] / l, v[2] / l];
 }
 
-function collect(count: number, each: (i: number) => [Vec3, Vec3]): Shape {
-  const pos = new Float32Array(count * 3);
-  const nor = new Float32Array(count * 3);
-  for (let i = 0; i < count; i++) {
-    const [p, n] = each(i);
-    pos.set(p, i * 3);
-    nor.set(n, i * 3);
-  }
-  return { pos, nor };
-}
-
 /* ───────────────────────────── Cat ─────────────────────────────
  *
- * The form: an original sitting cat, facing the viewer. Head, ears, chest,
- * haunches, front paws and a tail that curls up on the right.
+ * The form: an original, flat (2D) cat, seen from the side, sitting with its
+ * tail curled up behind it.
  *
- * It is modelled as a signed distance field (negative inside, positive
- * outside), a union of rounded primitives merged with a smooth minimum so the
- * joins have no creases. The points are found by scattering random points
- * near the surface and sliding each one onto it, and the normal is the
- * field's gradient there.
+ * It is a signed distance field in two dimensions (negative inside), a union
+ * of rounded shapes merged with a smooth minimum. Points are scattered over
+ * the inside of the outline. Near the edge their normals turn outward, which
+ * gives the glowing rim; deeper in they tilt toward the key light, which
+ * fills the figure.
  *
  * To change the cat, change `catField()`. Everything else follows from it.
  *
- * UNITS. One unit is about one head height. +y is up, +z is toward the
- * viewer, the chin is at y = 0 and the figure is lifted by BUST_LIFT.
+ * UNITS. One unit is about one head height; the figure spans about -1.1 to
+ * 1.1 on both axes, and BUST_LIFT lifts it.
  */
 
 const BUST_LIFT = 0.05;
 
-/** Centre of the right eye (the left is its mirror) and the slit's half-size. */
-const EYE = {
-  x: 0.2,
-  y: BUST_LIFT + 0.44,
-  halfWidth: 0.08,
-  halfHeight: 0.032,
-};
+/** Unused by the cat (it has no eye particles), but the shader template reads it. */
+const EYE = { x: 0.2, y: BUST_LIFT + 0.44, halfWidth: 0.08, halfHeight: 0.032 };
 
 function smin(a: number, b: number, k: number) {
   const h = Math.max(k - Math.abs(a - b), 0) / k;
   return Math.min(a, b) - h * h * k * 0.25;
 }
 
-function ellipsoid(x: number, y: number, z: number, cx: number, cy: number, cz: number, rx: number, ry: number, rz: number) {
-  const px = (x - cx) / rx;
-  const py = (y - cy) / ry;
-  const pz = (z - cz) / rz;
-  const k0 = Math.hypot(px, py, pz);
-  const k1 = Math.hypot(px / rx, py / ry, pz / rz);
-  return k1 < 1e-9 ? -Math.min(rx, ry, rz) : (k0 * (k0 - 1)) / k1;
+function oval(x: number, y: number, cx: number, cy: number, rx: number, ry: number) {
+  return (Math.hypot((x - cx) / rx, (y - cy) / ry) - 1) * Math.min(rx, ry);
 }
 
-/** A cone with rounded ends: radius r1 at `a`, r2 at `b`. */
-function roundCone(
-  x: number, y: number, z: number,
-  ax: number, ay: number, az: number,
-  bx: number, by: number, bz: number,
-  r1: number, r2: number,
-) {
-  const bax = bx - ax, bay = by - ay, baz = bz - az;
-  const l2 = bax * bax + bay * bay + baz * baz;
-  const rr = r1 - r2;
-  const a2 = l2 - rr * rr;
-  const il2 = 1 / l2;
-  const pax = x - ax, pay = y - ay, paz = z - az;
-  const py = pax * bax + pay * bay + paz * baz;
-  const pz = py - l2;
-  const qx = pax * l2 - bax * py, qy = pay * l2 - bay * py, qz = paz * l2 - baz * py;
-  const x2 = qx * qx + qy * qy + qz * qz;
-  const y2 = py * py * l2;
-  const z2 = pz * pz * l2;
-  const k = Math.sign(rr) * rr * rr * x2;
-  if (Math.sign(pz) * a2 * z2 > k) return Math.sqrt(x2 + z2) * il2 - r2;
-  if (Math.sign(py) * a2 * y2 < k) return Math.sqrt(x2 + y2) * il2 - r1;
-  return (Math.sqrt(x2 * a2 * il2) + py * rr) * il2 - r1;
+/** A tapered stroke from a to b: radius r1 at a, r2 at b. */
+function stroke(x: number, y: number, ax: number, ay: number, bx: number, by: number, r1: number, r2: number) {
+  const px = x - ax;
+  const py = y - ay;
+  const dx = bx - ax;
+  const dy = by - ay;
+  const h = Math.min(1, Math.max(0, (px * dx + py * dy) / (dx * dx + dy * dy)));
+  return Math.hypot(px - dx * h, py - dy * h) - (r1 + (r2 - r1) * h);
 }
 
-function capsule(x: number, y: number, z: number, ax: number, ay: number, az: number, bx: number, by: number, bz: number, r: number) {
-  const pax = x - ax, pay = y - ay, paz = z - az;
-  const bax = bx - ax, bay = by - ay, baz = bz - az;
-  const h = Math.min(1, Math.max(0, (pax * bax + pay * bay + paz * baz) / (bax * bax + bay * bay + baz * baz)));
-  return Math.hypot(pax - bax * h, pay - bay * h, paz - baz * h) - r;
-}
+/** The tail's centre line: out behind the haunch, round, and up into a hook. */
+const TAIL = [
+  [0.55, -0.88],
+  [0.98, -0.92],
+  [1.1, -0.5],
+  [1.0, -0.05],
+  [0.8, 0.2],
+  [0.78, 0.5],
+] as const;
 
-/** The tail's centre line, from the haunch round the side and up. */
-const TAIL: Vec3[] = [
-  [0.5, -0.95, -0.2],
-  [0.92, -0.88, -0.12],
-  [1.08, -0.5, -0.14],
-  [1.0, -0.12, -0.2],
-  [0.84, 0.12, -0.2],
-];
+function catField(x: number, y: number) {
+  // Head, muzzle and the two ears.
+  let d = oval(x, y, -0.38, 0.52, 0.36, 0.31);
+  d = smin(d, oval(x, y, -0.66, 0.42, 0.15, 0.11), 0.08);
+  d = smin(d, stroke(x, y, -0.52, 0.7, -0.57, 1.1, 0.1, 0.012), 0.06);
+  d = smin(d, stroke(x, y, -0.26, 0.76, -0.1, 1.12, 0.1, 0.012), 0.06);
 
-function catField(x: number, y: number, z: number) {
-  const ax = Math.abs(x); // the cat is symmetrical, except for its tail
+  // Neck, chest, back and haunch.
+  d = smin(d, oval(x, y, -0.1, -0.05, 0.32, 0.6), 0.14);
+  d = smin(d, oval(x, y, 0.15, -0.4, 0.5, 0.65), 0.12);
+  d = smin(d, oval(x, y, 0.2, -0.68, 0.42, 0.4), 0.1);
 
-  // Head: wide and low, with a soft muzzle.
-  let d = ellipsoid(ax, y, z, 0, 0.4, 0.02, 0.52, 0.4, 0.42);
-  d = smin(d, ellipsoid(ax, y, z, 0, 0.2, 0.37, 0.2, 0.12, 0.12), 0.1);
-
-  // Ears: rounded cones, thin from front to back.
-  d = smin(d, roundCone(ax, y, z * 2.4, 0.3, 0.6, 0, 0.42, 1.12, -0.05, 0.17, 0.03), 0.07);
-
-  // Neck, chest and haunches.
-  d = smin(d, ellipsoid(ax, y, z, 0, -0.05, -0.02, 0.33, 0.25, 0.3), 0.12);
-  d = smin(d, ellipsoid(ax, y, z, 0, -0.45, -0.05, 0.5, 0.62, 0.4), 0.14);
-  d = smin(d, ellipsoid(ax, y, z, 0, -0.8, -0.12, 0.68, 0.32, 0.48), 0.12);
-
-  // Front paws.
-  d = smin(d, ellipsoid(ax, y, z, 0.2, -1.0, 0.28, 0.11, 0.09, 0.17), 0.06);
+  // Front leg and paws.
+  d = smin(d, stroke(x, y, -0.3, -0.3, -0.34, -1.0, 0.1, 0.085), 0.08);
+  d = smin(d, oval(x, y, -0.42, -1.03, 0.17, 0.075), 0.05);
+  d = smin(d, oval(x, y, 0.0, -1.04, 0.32, 0.075), 0.05);
 
   // Tail.
   let tail = Infinity;
   for (let i = 0; i < TAIL.length - 1; i++) {
-    const a = TAIL[i];
-    const b = TAIL[i + 1];
-    tail = Math.min(tail, capsule(x, y, z, a[0], a[1], a[2], b[0], b[1], b[2], 0.085 - i * 0.008));
+    const [ax, ay] = TAIL[i];
+    const [bx, by] = TAIL[i + 1];
+    tail = Math.min(tail, stroke(x, y, ax, ay, bx, by, 0.075 - i * 0.004, 0.075 - (i + 1) * 0.004));
   }
-  return smin(d, tail, 0.1);
+  d = smin(d, tail, 0.1);
+
+  // The eye is a small hole in the figure.
+  return Math.max(d, -oval(x, y, -0.5, 0.58, 0.075, 0.036));
 }
 
-function fieldNormal(x: number, y: number, z: number, d: number, eps = 0.003): Vec3 {
-  return normalize([
-    catField(x + eps, y, z) - d,
-    catField(x, y + eps, z) - d,
-    catField(x, y, z + eps) - d,
-  ]);
-}
-
-const BOX = { x: 1.2, y0: -1.15, y1: 1.2, z: 0.62 };
+const LIGHT = normalize([-0.4, 0.6, 0.7]);
 
 function buildBust(count: number): Shape {
   const rand = mulberry(7);
-  const SHELL = 0.06;
   const pos = new Float32Array(count * 3);
   const nor = new Float32Array(count * 3);
+  const EDGE = 0.1; // how far in from the outline the rim lighting reaches
+  const EPS = 0.004;
   let made = 0;
 
   while (made < count) {
-    let x = (rand() * 2 - 1) * BOX.x;
-    let y = BOX.y0 + rand() * (BOX.y1 - BOX.y0);
-    let z = (rand() * 2 - 1) * BOX.z;
-    let d = catField(x, y, z);
-    if (Math.abs(d) > SHELL) continue;
+    const x = (rand() * 2 - 1) * 1.2;
+    const y = -1.15 + rand() * 2.35;
+    const d = catField(x, y);
+    if (d > 0) continue;
 
-    // Slide the point onto the surface along the field's gradient.
-    for (let i = 0; i < 2; i++) {
-      const [nx, ny, nz] = fieldNormal(x, y, z, d);
-      x -= nx * d;
-      y -= ny * d;
-      z -= nz * d;
-      d = catField(x, y, z);
-    }
-    if (Math.abs(d) > 0.004) continue;
+    // Outward direction from the field's gradient.
+    const gx = catField(x + EPS, y) - d;
+    const gy = catField(x, y + EPS) - d;
+    const g = Math.hypot(gx, gy) || 1;
+    const inward = Math.min(1, -d / EDGE);
+    const edge: Vec3 = [gx / g, gy / g, 0.35];
+    const n = normalize([
+      edge[0] * (1 - inward) + LIGHT[0] * inward,
+      edge[1] * (1 - inward) + LIGHT[1] * inward,
+      edge[2] * (1 - inward) + LIGHT[2] * inward,
+    ]);
 
-    const n = fieldNormal(x, y, z, d);
-    pos.set([x, y + BUST_LIFT, z], made * 3);
+    pos.set([x, y + BUST_LIFT, (rand() - 0.5) * 0.02], made * 3);
     nor.set(n, made * 3);
     made++;
   }
   return { pos, nor };
 }
 
-/* ───────────────────────────── Eyes ─────────────────────────────
- *
- * A feature: two almond slits on the front of the face, each its own small
- * crowd of particles, which the engine keeps dark until a state opens them.
- * Each point is placed by marching from the front until it meets the head.
- */
-
+/** The cat has no separate eye particles; its eye is a hole in the outline. */
 function buildEyes(count: number): Shape {
-  const rand = mulberry(83);
-  return collect(count, (i) => {
-    const side = i % 2 === 0 ? 1 : -1;
-
-    // A point in an almond: full height in the middle, closing to a point at
-    // each corner.
-    let u = 0;
-    let v = 0;
-    do {
-      u = rand() * 2 - 1;
-      v = rand() * 2 - 1;
-    } while (Math.abs(v) > (1 - u * u) ** 0.7);
-
-    // `u` runs outward on both eyes, so the outer corners both lift.
-    const x = side * (EYE.x + u * EYE.halfWidth);
-    const y = EYE.y - BUST_LIFT + v * EYE.halfHeight + 0.012 * u;
-
-    // Onto the front of the face at that height.
-    let z = 0.9;
-    while (z > -0.5 && catField(x, y, z) > 0) z -= 0.01;
-    z += 0.005;
-    const n = fieldNormal(x, y, z, catField(x, y, z));
-    return [[x, y + BUST_LIFT, z + 0.006], n];
-  });
+  return { pos: new Float32Array(count * 3), nor: new Float32Array(count * 3) };
 }
 
 /* ───────────────────────────── Engine ───────────────────────────── */
@@ -562,7 +486,7 @@ void main() {
   // the face around it.
   float blinkAt = fract(uTime * 0.23);
   float shut = smoothstep(0.0, 0.03, blinkAt) * (1.0 - smoothstep(0.03, 0.09, blinkAt));
-  float open = max(uEyes, 0.9 * (1.0 - uSleep)) * (1.0 - 0.93 * shut);
+  float open = uEyes * (1.0 - 0.93 * shut);
   float stop = floor(fract(uTime * 0.42) * 5.0) / 4.0;
   float gaze = (stop - 0.5) * 0.05 * uEyes;
   vec3 home = aPos;
@@ -1223,7 +1147,7 @@ function createFigure(canvas: HTMLCanvasElement, { reduced, pointer, level, rig,
   // screens: the figure is drawn smaller there, so the same count would only
   // pile grains on top of each other.
   const surface = window.innerWidth < 640 ? 26000 : 60000;
-  const eyes = 2400;
+  const eyes = 0;
   const rings = 0;
   // Per arm: the tube, then the hand. The hand needs enough grains to draw a
   // line clean across a page.
@@ -1631,16 +1555,18 @@ export interface ParticleAgentProps {
 /** Shown instead of the particles when WebGL is unavailable. */
 function StillCat() {
   return (
-    <svg viewBox="0 0 200 200" role="img" aria-label="A cat" className="h-[70%] w-auto">
-      <g fill="none" stroke="#C4A1F5" strokeWidth="3" strokeLinejoin="round" strokeLinecap="round">
-        <path d="M44 92 L52 34 L88 62 Q100 58 112 62 L148 34 L156 92 Q160 128 100 132 Q40 128 44 92 Z" />
-        <path d="M58 128 Q40 170 56 188 L144 188 Q160 170 142 128" />
-        <path d="M144 176 Q184 170 176 124 Q172 108 160 104" stroke="#39D353" />
+    <svg viewBox="0 0 200 220" role="img" aria-label="A cat in profile" className="h-[70%] w-auto">
+      <g fill="#C4A1F5" fillOpacity="0.85">
+        <ellipse cx="68" cy="82" rx="36" ry="31" />
+        <ellipse cx="38" cy="92" rx="15" ry="11" />
+        <path d="M50 70 L44 20 L72 58 Z M78 62 L98 18 L96 66 Z" />
+        <ellipse cx="108" cy="150" rx="52" ry="58" />
+        <ellipse cx="104" cy="178" rx="42" ry="30" />
+        <path d="M72 150 L68 205 L40 205 L44 198 L58 196 L60 150 Z" />
+        <path d="M90 206 L150 206 L150 198 L90 198 Z" />
       </g>
-      <g fill="#C4A1F5">
-        <ellipse cx="78" cy="94" rx="8" ry="3.5" />
-        <ellipse cx="122" cy="94" rx="8" ry="3.5" />
-      </g>
+      <path d="M150 190 Q196 188 196 140 Q196 80 160 62" fill="none" stroke="#C4A1F5" strokeOpacity="0.85" strokeWidth="14" strokeLinecap="round" />
+      <ellipse cx="50" cy="88" rx="7" ry="3.5" fill="#0B0B0D" />
     </svg>
   );
 }
