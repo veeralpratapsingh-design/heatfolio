@@ -35,12 +35,6 @@ const FEATURES = [
   ["Cached at the edge", "Most views are served from a CDN cache instead of from GitHub.", ""],
 ] as const;
 
-const COMING = [
-  ["Repo count", "Public repositories, stars and forks in a compact pill."],
-  ["Top languages", "A clean breakdown of your most-used languages."],
-  ["Streak stats", "Current and longest daily commit streaks at a glance."],
-] as const;
-
 export default function Home() {
   return (
     <>
@@ -132,25 +126,6 @@ export default function Home() {
           <div className="grid gap-4 sm:grid-cols-3">
             {FEATURES.map(([title, text, span]) => (
               <article key={title} className={`${card} space-y-2 p-6 ${span}`}>
-                <h3 className="font-semibold">{title}</h3>
-                <p className={`text-sm ${MUTED}`}>{text}</p>
-              </article>
-            ))}
-          </div>
-        </section>
-
-        <section id="widgets" className={`${section} border-t border-[var(--border-soft)]`}>
-          <div className="mb-12 flex flex-wrap items-end justify-between gap-4">
-            <div className="max-w-2xl space-y-3">
-              <h2 className="text-3xl font-bold tracking-tight">More widgets on the way</h2>
-              <p className={`text-lg ${MUTED}`}>Pair your contribution graph with matching developer stats.</p>
-            </div>
-            <Link href="/widgets" className="text-sm text-[var(--accent-hf)] hover:underline">Explore the widget gallery</Link>
-          </div>
-          <div className="grid gap-4 sm:grid-cols-3">
-            {COMING.map(([title, text]) => (
-              <article key={title} className={`${card} space-y-2 p-6`}>
-                <span className="inline-block rounded-[var(--radius-pill)] bg-[var(--surface-3)] px-2.5 py-0.5 text-xs text-[var(--warning)]">Coming soon</span>
                 <h3 className="font-semibold">{title}</h3>
                 <p className={`text-sm ${MUTED}`}>{text}</p>
               </article>

@@ -11,8 +11,6 @@ const NAV = [
   ["Home", "/"],
   ["How it works", "/#how-it-works"],
   ["Themes", "/#themes"],
-  ["Widgets", "/widgets"],
-  ["About", "/about"],
   ["FAQ", "/#faq"],
 ] as const;
 
@@ -27,20 +25,6 @@ function EditorButton({ className = "", onClick }: { className?: string; onClick
       <span className="absolute right-1 grid h-8 w-8 place-items-center rounded-full bg-[var(--surface-0)] text-[var(--text)] transition-all duration-500 group-hover:right-[calc(100%-36px)] group-hover:rotate-45">
         <ArrowUpRight size={16} />
       </span>
-    </Link>
-  );
-}
-
-function Logo() {
-  return (
-    <Link href="/" className="flex items-center gap-2.5 font-semibold">
-      <span className="grid h-8 w-8 grid-cols-2 gap-0.5 rounded-md border border-[var(--border-strong)] bg-[var(--surface-3)] p-1.5" aria-hidden>
-        <span className="rounded-sm bg-[#006D32]" />
-        <span className="rounded-sm bg-[#39D353]" />
-        <span className="rounded-sm bg-[#26A641]" />
-        <span className="rounded-sm bg-[var(--accent-hf)]" />
-      </span>
-      Heatfolio
     </Link>
   );
 }
@@ -71,11 +55,12 @@ export function Header({ active }: { active?: string }) {
       className="sticky inset-x-0 top-0 z-40 flex h-20 items-center justify-center px-4"
     >
       <div
-        className={`flex w-full max-w-6xl items-center justify-between gap-4 rounded-full border p-2.5 transition-all duration-500 ${
+        className={`flex w-full max-w-6xl items-center justify-end gap-4 rounded-full lg:grid lg:grid-cols-[1fr_auto_1fr] border p-2.5 transition-all duration-500 ${
           sticky ? "border-[var(--border-strong)] bg-[var(--surface-0)]/70 shadow-2xl backdrop-blur-lg" : "border-transparent"
         }`}
       >
-        <Logo />
+        {/* Empty side column keeps the menu centred. */}
+        <span aria-hidden className="hidden lg:block" />
 
         <nav aria-label="Primary" className="hidden rounded-full bg-[var(--surface-2)] p-0.5 lg:flex">
           {NAV.map(([title, href]) => (
@@ -90,7 +75,7 @@ export function Header({ active }: { active?: string }) {
           ))}
         </nav>
 
-        <div className="flex items-center gap-3">
+        <div className="flex items-center justify-self-end gap-3">
           <EditorButton className="hidden sm:flex" />
           <Sheet open={open} onOpenChange={setOpen}>
             <SheetTrigger className="rounded-full border border-[var(--border-strong)] p-2 lg:hidden">

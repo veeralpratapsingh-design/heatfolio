@@ -16,13 +16,11 @@ export function Footer() {
             <li className="font-medium text-[var(--text)]">Product</li>
             <li><Link href="/editor" className="hover:text-[var(--text)]">Graph editor</Link></li>
             <li><Link href="/#themes" className="hover:text-[var(--text)]">Themes</Link></li>
-            <li><Link href="/widgets" className="hover:text-[var(--text)]">Widget gallery</Link></li>
           </ul>
           <ul className="space-y-2">
             <li className="font-medium text-[var(--text)]">Resources</li>
             <li><Link href="/#how-it-works" className="hover:text-[var(--text)]">How it works</Link></li>
             <li><Link href="/#faq" className="hover:text-[var(--text)]">FAQ</Link></li>
-            <li><Link href="/about" className="hover:text-[var(--text)]">About and caching</Link></li>
           </ul>
         </nav>
       </div>
