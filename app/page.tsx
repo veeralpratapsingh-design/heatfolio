@@ -1,4 +1,5 @@
 import Link from "next/link";
+import HowItWorks, { type Step } from "@/components/ui/how-it-works";
 import { BrandSlider } from "@/components/landing/BrandSlider";
 import { FinalCta } from "@/components/landing/FinalCta";
 import { Faq } from "@/components/landing/Faq";
@@ -21,11 +22,11 @@ const card = "rounded-[var(--radius-card)] border border-[var(--border-strong)] 
 const section = "mx-auto max-w-7xl px-6 py-16";
 const MUTED = "text-[var(--text-muted)]";
 
-const STEPS = [
-  ["1", "Paste your GitHub URL", "Drop in any public profile link. No login and no account."],
-  ["2", "Customize your design", "Pick a theme, adjust the squares and spacing, or enter your own hex colours."],
-  ["3", "Copy link or download", "Get a live image link, an HTML or Markdown tag, or an SVG or PNG file."],
-] as const;
+const STEPS: Step[] = [
+  { title: "Paste your GitHub URL", description: "Drop in any public profile link. No login and no account.", colorTheme: "orange" },
+  { title: "Customize your design", description: "Pick a theme, adjust the squares and spacing, or enter your own hex colours.", colorTheme: "blue" },
+  { title: "Copy link or download", description: "Get a live image link, an HTML or Markdown tag, or an SVG or PNG file.", colorTheme: "purple" },
+];
 
 const FEATURES = [
   ["Refreshes every 6 hours", "Your live image link fetches fresh contribution counts from GitHub, so your portfolio never goes stale.", "sm:col-span-2"],
@@ -80,20 +81,12 @@ export default function Home() {
           </div>
         </section>
 
-        <section id="how-it-works" className={`${section} border-t border-[var(--border-soft)]`}>
-          <div className="mb-12 max-w-2xl space-y-3">
+        <section id="how-it-works" className="scroll-mt-20 border-t border-[var(--border-soft)]">
+          <div className="mx-auto max-w-7xl space-y-3 px-6 pt-16">
             <h2 className="text-3xl font-bold tracking-tight">How it works</h2>
             <p className={`text-lg ${MUTED}`}>From GitHub username to embeddable graph in under 30 seconds.</p>
           </div>
-          <ol className="grid gap-6 md:grid-cols-3">
-            {STEPS.map(([n, title, text]) => (
-              <li key={n} className={`${card} space-y-3 p-6`}>
-                <span className="grid h-8 w-8 place-items-center rounded-full bg-[var(--accent-hf)] text-sm font-semibold text-[var(--accent-hf-text)]">{n}</span>
-                <h3 className="text-lg font-semibold">{title}</h3>
-                <p className={MUTED}>{text}</p>
-              </li>
-            ))}
-          </ol>
+          <HowItWorks features={STEPS} />
         </section>
 
         <section id="themes" className={`${section} border-t border-[var(--border-soft)]`}>
