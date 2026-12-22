@@ -1,0 +1,53 @@
+/* Heatfolio design tokens from the Stitch designs.
+   Loaded after globals.css, so these override the starter and shadcn defaults. */
+:root {
+  --accent-hf: #c4a1f5;
+  --accent-hf-text: #1e0b3b;
+  --surface-0: #0b0b0d;
+  --surface-1: #131316;
+  --surface-2: #17171b;
+  --surface-3: #1e1e24;
+  --text: #f4f4f6;
+  --text-muted: #8b8b96;
+  --border-strong: #2a2a32;
+  --border-soft: #1d1d22;
+  --error: #ff6b6b;
+  --warning: #f5b971;
+  --radius-input: 12px;
+  --radius-card: 16px;
+  --radius-pill: 9999px;
+  --motion-state: 150ms;
+  --motion-panel: 220ms;
+
+  /* shadcn variables, mapped to the tokens above */
+  --background: var(--surface-0);
+  --foreground: var(--text);
+  --card: var(--surface-1);
+  --card-foreground: var(--text);
+  --popover: var(--surface-2);
+  --popover-foreground: var(--text);
+  --primary: var(--accent-hf);
+  --primary-foreground: var(--accent-hf-text);
+  --secondary: var(--surface-3);
+  --secondary-foreground: var(--text);
+  --muted: var(--surface-2);
+  --muted-foreground: var(--text-muted);
+  --accent: var(--surface-3);
+  --accent-foreground: var(--text);
+  --destructive: var(--error);
+  --border: var(--border-strong);
+  --input: var(--border-strong);
+  --ring: var(--accent-hf);
+  color-scheme: dark;
+}
+
+body {
+  background: var(--surface-0);
+  color: var(--text);
+  font-family: var(--font-inter), system-ui, sans-serif;
+}
+
+code,
+.font-mono {
+  font-family: var(--font-jetbrains), ui-monospace, monospace;
+}
